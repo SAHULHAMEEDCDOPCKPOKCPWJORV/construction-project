@@ -59,6 +59,12 @@ export async function need(m: Module, l: 'view' | 'edit' = 'view'): Promise<User
   const r = (await rights(u))[m]; if (ORDER.indexOf(r) < ORDER.indexOf(l)) throw new HttpError(403, 'Your account does not have the right to do this.');
   return u;
 }
+/** The one-time code for the first password: CRON_SECRET, or a code the site writes into plt_settings (row "setup_code"), which only the database owner can read. */
+export async function setupCode(): Promise<{ code: string; from: 'env' | 'table' }> {
+  const env = process.env.CRON_SECRET ?? ''; if (env.length >= 16) return { code: env, from: 'env' };
+  let code = await setting('setup_code', ''); if (!code) { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; code = Array.from({ length: 12 }, () => A[crypto.randomInt(A.length)]).join(''); await saveSetting('setup_code', code); }
+  return { code, from: 'table' };
+}
 interface Pw { hash: string; v: string }
 export const projectPw = (id: string) => setting<Pw | null>('pw:' + id, null);
 export const unlockToken = (u: User, id: string, v: string) => sign({ u: u.id, p: id, v }, HOURS * 3600);

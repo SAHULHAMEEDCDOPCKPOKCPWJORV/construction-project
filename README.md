@@ -14,7 +14,7 @@ The first start takes a few minutes. Demo data is kept in `demo-data.json` on yo
 
 1. **Supabase:** open SQL Editor, paste all of `supabase/schema.sql`, press Run.
 2. **Vercel:** import this repository. In Settings > Environment Variables fill in the names in `.env.example`, then deploy.
-3. **First password:** open the site. It asks once for the setup code (your `CRON_SECRET`) and a password for Planning. Planning then sets the other two passwords in User Management. (`npm run set-passwords` does the same from a computer.)
+3. **First password:** open the site. It asks once for the setup code (your `CRON_SECRET`, or the `setup_code` row in the `plt_settings` table when that is empty) and a password for Planning. Planning then sets the other two passwords in User Management. (`npm run set-passwords` does the same from a computer.)
 
 The daily backup and reminders run at 06:00 IST.
 
