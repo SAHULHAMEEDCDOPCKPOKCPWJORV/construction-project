@@ -15,44 +15,26 @@ with sync_playwright() as pw:
     P=ctx['plan'].request; ids={}
     pg=ctx['plan'].new_page(); pg.on('pageerror',lambda e:errs.append(str(e))); pg.on('console',lambda m:m.type=='error' and errs.append(m.text+' @'+pg.url))
     # create through the real screens
-    LAB={'blocks':['Towers','Structures','Blocks'],'basements':['Basements'],'floors':['Floors above ground'],'zones':['Number of'],'start':['Start chainage'],'end':['End chainage'],'spans':['Spans']}
+    pg.goto(B+'/projects'); pg.get_by_role('button',name=re.compile('Add a sample')).first.click(); pg.get_by_text('Sample project added').wait_for(timeout=90000); q=[p for p in P.get(B+'/api/projects').json()['projects']][0]; ok(57<=q['sum']['overall']<=63,f"sample project is {q['sum']['overall']:.1f}% complete, {q['sum']['total']} activities"); smp=q['id']
+    pg.get_by_role('alert').count(); LAB={'blocks':['Towers','Structures','Blocks'],'basements':['Basements'],'floors':['Floors above ground'],'zones':['Number of'],'start':['Start chainage'],'end':['End chainage'],'spans':['Spans']}
     for t,L in TYPES:
-        pg.goto(B+'/projects/new'); pg.get_by_role('button',name=t,exact=True).click(); nm=f'Test {t}'; pg.get_by_label('Project name (required)').fill(nm); pg.get_by_label('Project start').fill(iso(-120))
+        pg.goto(B+'/projects/new'); pg.get_by_label('Or choose another type').select_option(t); nm=f'Test {t}'; pg.get_by_label('Project name (required)').fill(nm); pg.get_by_label('Project start').fill(iso(-120))
         for k,v in L.items():
             for l in LAB[k]:
                 e=pg.get_by_label(l,exact=l not in('Number of','Start chainage','End chainage'))
                 if e.count(): e.first.fill(str(v)); break
-        pg.get_by_label('Contract value (₹)').fill('123456789')
-        pg.get_by_role('button',name='Next').click(); b=pg.get_by_role('button',name=re.compile('^Create [0-9,]+ activities')); b.wait_for(); 
+        pg.get_by_text('More details (optional)').click(); pg.get_by_label('Contract value (₹)').fill('123456789')
+        pg.get_by_role('button',name=re.compile('^Next')).click(); b=pg.get_by_role('button',name=re.compile('^Create [0-9,]+ activities')); b.wait_for(); 
         for s in ['Statutory Approvals','Procurement and Contracts','Design and Drawings','Site Survey and Investigation']: 
             q=pg.get_by_role('checkbox',name=s,exact=True); 
             if q.count(): q.uncheck()
         pg.get_by_text('Also link each section').click(); n=b.inner_text(); b.click(); pg.get_by_test_id('editor').wait_for()
         if t=='High-rise tower': pg.screenshot(path=OUT+'/wizard.png')
-        # durations: through the API-like path a user would take for a big plan is the cycle helper; here fill them all
-        for _ in range(3):
-            if pg.get_by_role('button',name='Cycle helper').count()==0: break
-            pg.get_by_role('button',name='Cycle helper').click(); 
-            sel=pg.get_by_label('Repeats over'); opts=sel.locator('option').all_inner_texts() if sel.count() else []
-            if _>=len(opts): pg.keyboard.press('Escape'); break
-            sel.select_option(opts[_]); 
-            for i in pg.locator('[data-modal] input[type=number]').all(): i.fill('3')
-            pg.get_by_role('button',name=re.compile('^Apply to')).click()
-        while True: # remaining single activities, one by one
-            m=re.search(r'(\d+) durations are still',pg.locator('main').inner_text())
-            if not m: break
-            box=pg.get_by_test_id('editor'); hit=False
-            for top in range(0,40000,500):
-                box.evaluate('(e,t)=>e.scrollTop=t',top); pg.wait_for_timeout(40)
-                while True:
-                    h=pg.locator('input[aria-label=Duration][style*="accent-ink"]')
-                    if h.count()==0: break
-                    h.first.fill('5'); pg.keyboard.press('Enter'); hit=True; pg.wait_for_timeout(15)
-                if box.evaluate('e=>e.scrollTop+e.clientHeight>=e.scrollHeight-2'): break
-            if not hit: break
-        pg.get_by_role('button',name='Next').click(); pg.wait_for_timeout(150)
+        pg.get_by_role('button',name='Fill typical days').click(); pg.get_by_role('tab',name='Gantt chart').click(); pg.get_by_test_id('wizard-gantt').wait_for(); ok(pg.get_by_test_id('editor').count()==0,f'{t}: table and Gantt are separate')
+        if t=='High-rise tower': pg.wait_for_timeout(300); pg.screenshot(path=OUT+'/wizard-gantt.png')
+        pg.get_by_role('button',name=re.compile('^Next')).click(); pg.wait_for_timeout(150)
         if t=='High-rise tower': pg.screenshot(path=OUT+'/check.png')
-        pg.get_by_role('button',name='Next').click(); pg.get_by_text('I have checked this schedule').click(); pg.get_by_role('button',name='Approve schedule').click(); pg.wait_for_url(re.compile('/p/.*/dashboard'),timeout=20000); i=pg.url.split('/')[4]; ids[t]=i; pg.get_by_test_id('overall').wait_for(); ok(True,f'{t}: created through the five steps ({n})')
+        pg.get_by_role('button',name=re.compile('^Next')).click(); pg.get_by_text('I have checked this schedule').click(); pg.get_by_role('button',name='Approve schedule').click(); pg.wait_for_url(re.compile('/p/.*/dashboard'),timeout=20000); i=pg.url.split('/')[4]; ids[t]=i; pg.get_by_test_id('overall').wait_for(); ok(True,f'{t}: created through the five steps ({n})')
         # actuals
         a=P.get(f'{B}/api/projects/{i}').json(); past=[x for x in a['activities'] if x['planned_start']<iso(0)]; ch=[]
         for j,x in enumerate(past):
@@ -106,13 +88,14 @@ with sync_playwright() as pw:
     ok(S.get(B+u.json()['url'].split('?')[0]).status==403,'Photo needs a signed link'); ok(S.post(f'{B}/api/projects/{hi}/files',multipart={'module':'photos','file':{'name':'a.png','mimeType':'image/png','buffer':b'<script>alert(1)</script>'}}).status==415,'Fake image refused')
     # card = dashboard
     cards={p['id']:p['sum']['overall'] for p in P.get(B+'/api/projects').json()['projects']}
-    for t,i in ids.items():
-        pg.goto(f'{B}/p/{i}/dashboard'); pg.get_by_test_id('overall').wait_for(); v=pg.get_by_test_id('overall').inner_text(); ok(v==f'{cards[i]:.1f}%',f'{t}: card {cards[i]:.1f}% = dashboard {v}'); w=pg.locator('text=Warning,').all_inner_texts(); ok(not w,f'{t}: calculation checks pass {w}')
+    for t,i in {**ids,'Sample':smp}.items():
+        pg.goto(f'{B}/p/{i}/dashboard'); pg.get_by_test_id('overall').wait_for(); pg.get_by_role('button',name='Show more details').click(); v=pg.get_by_test_id('overall').inner_text(); ok(v==f'{cards[i]:.1f}%',f'{t}: card {cards[i]:.1f}% = dashboard {v}'); w=pg.locator('text=Warning,').all_inner_texts(); ok(not w,f'{t}: calculation checks pass {w}')
     # downloads
     for page in ['schedule','charts']:
         pg.goto(f'{B}/p/{hi}/{page}'); pg.wait_for_timeout(2500)
         for lab,ext in [('Download Excel','xlsx'),('Download PDF','pdf'),('Download PowerPoint','pptx')]:
-            with pg.expect_download(timeout=60000) as d: pg.get_by_label(lab).click()
+            pg.get_by_label('Download',exact=True).click()
+            with pg.expect_download(timeout=60000) as d: pg.get_by_label(lab,exact=True).click()
             d.value.save_as(f'{OUT}/{page}.{ext}'); ok(True,f'{page} {ext} downloaded')
     # backup and restore
     r=P.post(B+'/api/backup',data={'make':True}).json(); ok(r['verified'],'Backup verified'); before=P.get(f'{B}/api/projects/{hi}').json(); P.delete(f'{B}/api/projects/{road}',data={'confirm':'Test Highway'}); ok(P.get(f'{B}/api/projects/{road}').status==404,'Project deleted'); ok(P.post(B+'/api/backup',data={'restore':r['id'],'confirm':'RESTORE'}).ok and P.get(f'{B}/api/projects/{road}').ok and P.get(f'{B}/api/projects/{hi}').json()['activities']==before['activities'],'Restore brings everything back')
@@ -127,7 +110,7 @@ with sync_playwright() as pw:
             p=ctx[role].new_page(); p.add_init_script(f"localStorage.setItem('plt-theme','{th}')"); p.on('pageerror',lambda e:errs.append(role+' '+p.url+' '+str(e))); p.on('console',lambda m:m.type=='error' and errs.append(role+' '+p.url+' '+m.text))
             for wd,ht in ([(1366,768),(390,844)] if os.environ.get('QUICK') else [(1920,1080),(1366,768),(390,844)]):
                 p.set_viewport_size({'width':wd,'height':ht})
-                for u in ['/projects']+[f'/p/{hi}/{x}' for x in PG if not(role=='site' and x in('boq','contracts'))]+[f'/a/{x}' for x in AD if not(role=='site' and x not in('command','overall','holidays')) and not(role=='admin' and x=='notifications')]:
+                for u in ['/projects']+[f'/p/{smp}/{x}' for x in PG if not(role=='site' and x in('boq','contracts'))]+[f'/a/{x}' for x in AD if not(role=='site' and x not in('command','overall','holidays')) and not(role=='admin' and x=='notifications')]:
                     p.goto(B+u); p.wait_for_timeout(700 if 'charts' not in u and 'view3d' not in u else 1500); n+=1
                     if p.evaluate('document.documentElement.scrollWidth>innerWidth+1||document.querySelector("#main")?.scrollWidth>document.querySelector("#main")?.clientWidth+1'): bad.append(f'{role} {th} {wd} {u}')
                     if p.get_by_text('This page could not be shown').count(): errs.append('ERROR PAGE '+u)
