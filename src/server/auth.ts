@@ -3,12 +3,13 @@ import { cookies, headers } from 'next/headers';
 import type { Role } from '@/lib/config';
 import { MODULES, SITE_EDIT, SITE_NONE, type Module } from '@/lib/registers';
 import type { Project } from '@/lib/types';
-import { store } from './store';
+import { store, supaKey } from './store';
 
 export class HttpError extends Error { constructor(public status: number, msg: string) { super(msg); } }
 export interface User { id: string; email: string; name: string; role: Role }
 const g = globalThis as unknown as { __pltSecret?: string; __pltHits?: Map<string, number[]> };
-const secret = () => process.env.SESSION_SECRET || (g.__pltSecret ??= crypto.randomBytes(32).toString('hex'));
+/** Without SESSION_SECRET a live site makes its signing key from the database key, which only the server knows. */
+const secret = () => process.env.SESSION_SECRET || (supaKey() ? crypto.createHmac('sha256', supaKey()!).update('infronex-session-v1').digest('hex') : '') || (g.__pltSecret ??= crypto.randomBytes(32).toString('hex'));
 export const mac = (s: string) => crypto.createHmac('sha256', secret()).update(s).digest('base64url');
 export const same = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 export function sign(o: object, seconds: number) { const p = Buffer.from(JSON.stringify({ ...o, exp: Date.now() + seconds * 1000 })).toString('base64url'); return p + '.' + mac(p); }

@@ -13,9 +13,10 @@ The first start takes a few minutes. Demo data is kept in `demo-data.json` on yo
 ## Put it online
 
 1. **Supabase:** open SQL Editor, paste all of `supabase/schema.sql`, press Run.
-2. **Vercel:** import this repository. In Settings > Environment Variables fill in every name in `.env.example`.
-3. **First passwords:** copy `.env.example` to `.env.local`, fill it in, run `npm run set-passwords` and type the three passwords. Only hashes are stored.
-4. Deploy. The daily backup and reminders run at 06:00 IST.
+2. **Vercel:** import this repository. In Settings > Environment Variables fill in the names in `.env.example`, then deploy.
+3. **First password:** open the site. It asks once for the setup code (your `CRON_SECRET`) and a password for Planning. Planning then sets the other two passwords in User Management. (`npm run set-passwords` does the same from a computer.)
+
+The daily backup and reminders run at 06:00 IST.
 
 Without Supabase keys a hosted site refuses to start; it never falls back to demo mode.
 

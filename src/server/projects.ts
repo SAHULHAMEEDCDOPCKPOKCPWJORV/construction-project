@@ -27,8 +27,8 @@ const TEXT = ['activity_name', 'section', 'trade', 'remarks', 'incharge', 'delay
 export const PLAN_FIELDS = [...TEXT, ...DATE, ...NUM, ...BOOL, 'location_id'];
 export const isDate = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v;
 export function cleanField(k: string, v: unknown): unknown {
-  if (DATE.includes(k)) { if (v === null || v === '') return null; if (!isDate(v)) throw new HttpError(400, `The date in ${k.replace(/_/g, ' ')} is not valid.`); return v; }
-  if (NUM.includes(k)) { if (k === 'quantity' && (v === null || v === '')) return null; const n = Number(v ?? 0); if (!isFinite(n) || n < 0 || n > 1e12 || (k === 'progress_percent' && n > 100)) throw new HttpError(400, `The number in ${k.replace(/_/g, ' ')} is not valid.`); return n; }
+  if (DATE.includes(k)) { if (v == null || v === '') return null; if (!isDate(v)) throw new HttpError(400, `The date in ${k.replace(/_/g, ' ')} is not valid.`); return v; }
+  if (NUM.includes(k)) { if (k === 'quantity' && (v == null || v === '')) return null; const n = Number(v ?? 0); if (!isFinite(n) || n < 0 || n > 1e12 || (k === 'progress_percent' && n > 100)) throw new HttpError(400, `The number in ${k.replace(/_/g, ' ')} is not valid.`); return n; }
   if (BOOL.includes(k)) return !!v;
   if (k === 'location_id') return v ? String(v) : null;
   const t = String(v ?? '').slice(0, 1000); if (k === 'duration_type' && !['working', 'calendar'].includes(t)) throw new HttpError(400, 'Duration type is not valid.'); return t;

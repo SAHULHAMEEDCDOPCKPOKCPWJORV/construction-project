@@ -22,8 +22,8 @@ export const isLive = () => !!(url && key);
 /** Production hosting without keys must stop, not fall back to demo mode. */
 export function assertConfig() {
   const hosted = !!process.env.VERCEL || (process.env.NODE_ENV === 'production' && process.env.PLT_DEMO !== '1');
-  if (!isLive() && hosted) throw new Error('INFRONEX cannot start: Supabase keys are missing. Add NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (or SUPABASE_SECRET_KEY).');
-  if (isLive() && (process.env.SESSION_SECRET ?? '').length < 32) throw new Error('INFRONEX cannot start: SESSION_SECRET must have at least 32 characters.');
+  if (!isLive() && hosted) throw new StoreError('INFRONEX cannot start: Supabase keys are missing. Add NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (or SUPABASE_SECRET_KEY).');
+  if (isLive() && process.env.SESSION_SECRET && process.env.SESSION_SECRET.length < 32) throw new StoreError('INFRONEX cannot start: SESSION_SECRET must have at least 32 characters.');
 }
 
 class MemoryStore implements Store {
