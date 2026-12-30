@@ -1,0 +1,21 @@
+@tailwind base; @tailwind components; @tailwind utilities;
+:root,[data-theme=dark]{color-scheme:dark;--bg:#0b1326;--panel:#121c33;--raised:#1a2743;--line:#2a3a5c;--ink:#e9eef7;--mute:#a0b0ca;--accent:#f97316;--accent-ink:#fb923c;--track:#22314f;--grid:#22304c;--plan:#7f9cc9;--shadow:0 1px 2px #0006,0 8px 24px -12px #0009;--h1:#1d3050;--h2:#173a3a;--h3:#3a2a1c;--h4:#2c2547;--ok:#4ade80;--bad:#fb7185;--warn:#fbbf24}
+[data-theme=light]{color-scheme:light;--bg:#eef1f5;--panel:#fff;--raised:#f4f6fa;--line:#d3dae5;--ink:#14213d;--mute:#52617a;--accent:#f97316;--accent-ink:#c2410c;--track:#dfe5ee;--grid:#e3e8f0;--plan:#54719f;--shadow:0 1px 2px #14213d14,0 6px 18px -12px #14213d33;--h1:#dfe9f7;--h2:#dcf0ec;--h3:#fbead9;--h4:#e9e3f6;--ok:#15803d;--bad:#be123c;--warn:#a16207}
+.grid:not([class*="grid-cols"]):not([class*="place-"]):not([class*="justify-items"]){grid-template-columns:minmax(0,1fr)}html,body{height:100%}body{background:var(--bg);color:var(--ink);font-size:13px;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+*{scrollbar-width:thin;scrollbar-color:var(--line) transparent}:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@layer components{
+.panel{@apply bg-panel border border-line rounded-lg;box-shadow:var(--shadow)}
+.btn{@apply inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-md border border-line bg-raised text-ink font-medium whitespace-nowrap transition-colors duration-150 disabled:opacity-45 disabled:cursor-not-allowed}
+.btn:not(:disabled):hover{border-color:var(--mute)}
+.btn-p{background:var(--accent)!important;border-color:var(--accent)!important;color:#14213d!important;@apply font-semibold}
+.btn-i{@apply inline-flex items-center justify-center w-8 h-8 rounded-md text-mute hover:text-ink hover:bg-raised disabled:opacity-40}
+.in{@apply h-8 w-full rounded-md border border-line bg-bg text-ink px-2 min-w-0}textarea.in{@apply h-auto py-1.5}
+.lbl{@apply block text-[12px] text-mute mb-1}
+.num{@apply font-mono tabular-nums}
+.tbl{@apply w-full border-collapse text-[12.5px]}.tbl th{@apply text-left font-semibold text-mute bg-raised px-2 py-1.5 border-b border-r border-line whitespace-nowrap sticky top-0 z-[1]}.tbl td{@apply px-2 py-1.5 border-b border-r border-line align-top}.tbl th:last-child,.tbl td:last-child{border-right:0}
+.tabs{@apply flex gap-1 overflow-x-auto}.tab{@apply h-8 px-3 rounded-md text-mute whitespace-nowrap hover:text-ink}.tab[aria-selected=true]{@apply bg-raised text-ink font-semibold;box-shadow:inset 0 -2px var(--accent)}
+}
+@media (max-width:640px){.in,.btn{height:38px;font-size:16px}.btn{font-size:14px}textarea.in{height:auto}}
+@keyframes live{50%{opacity:.35}}.live{animation:live 1.6s infinite}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{.noprint{display:none!important}}
