@@ -15,7 +15,7 @@ with sync_playwright() as pw:
     P=ctx['plan'].request; ids={}
     pg=ctx['plan'].new_page(); pg.on('pageerror',lambda e:errs.append(str(e))); pg.on('console',lambda m:m.type=='error' and errs.append(m.text+' @'+pg.url))
     # create through the real screens
-    pg.goto(B+'/projects'); pg.get_by_role('button',name=re.compile('Add a sample')).first.click(); pg.get_by_text('Sample project added').wait_for(timeout=90000); q=[p for p in P.get(B+'/api/projects').json()['projects']][0]; ok(57<=q['sum']['overall']<=63,f"sample project is {q['sum']['overall']:.1f}% complete, {q['sum']['total']} activities"); smp=q['id']
+    pg.goto(B+'/projects'); pg.get_by_role('button',name=re.compile('Add the sample')).first.click(); pg.get_by_text('Sample projects added').wait_for(timeout=90000); al=P.get(B+'/api/projects').json()['projects']; hs=[p for p in al if p['project_code']=='SAMPLE-HOUSE'][0]; q=[p for p in al if p['project_code']=='SAMPLE-APARTMENT'][0]; ok(67<=hs['sum']['overall']<=73 and hs['size_value']==3000,f"single-storey sample is {hs['sum']['overall']:.1f}% complete, {hs['sum']['total']} activities"); ok(57<=q['sum']['overall']<=63,f"sample project is {q['sum']['overall']:.1f}% complete, {q['sum']['total']} activities"); smp=q['id']
     pg.get_by_role('alert').count(); LAB={'blocks':['Towers','Structures','Blocks'],'basements':['Basements'],'floors':['Floors above ground'],'zones':['Number of'],'start':['Start chainage'],'end':['End chainage'],'spans':['Spans']}
     for t,L in TYPES:
         pg.goto(B+'/projects/new'); pg.get_by_label('Or choose another type').select_option(t); nm=f'Test {t}'; pg.get_by_label('Project name (required)').fill(nm); pg.get_by_label('Project start').fill(iso(-120))

@@ -13,6 +13,6 @@ export function sceneOf(b: Bundle, c: Calc): SceneData | null {
 /** A small version for the project card, where only the overall progress is known. */
 export function sceneFromTotal(p: Project, overall: number | null, late: boolean): SceneData {
   const kind = shapeOf(p.project_type), fill = (n: number): Unit[] => Array.from({ length: n }, (_, i) => ({ p: Math.max(0, Math.min(100, ((overall ?? 0) / 100) * n * 100 - i * 100)), late }));
-  if (kind === 'building') { const n = Math.min(9, Math.max(2, Math.round((p.no_of_floors ?? 3) + 1))), t = Math.min(3, Math.max(1, p.no_of_blocks ?? 1)); return { kind, groups: Array.from({ length: t }, () => ({ units: fill(n) })) }; }
+  if (kind === 'building') { const n = Math.min(10, Math.max(1, Math.round((p.no_of_floors ?? 3) + 1))), t = Math.min(3, Math.max(1, p.no_of_blocks ?? 1)); return { kind, groups: Array.from({ length: t }, () => ({ units: fill(n) })) }; }
   if (kind === 'bridge') { const all = fill(10); return { kind, groups: [{ piers: all.slice(0, 5), units: all.slice(5, 9) }] }; } if (kind === 'linear') return { kind, groups: [{ units: fill(9) }] }; return { kind: 'zones', groups: [{ units: fill(6) }] };
 }
