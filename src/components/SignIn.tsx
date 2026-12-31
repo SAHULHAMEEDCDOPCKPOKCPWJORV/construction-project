@@ -9,7 +9,7 @@ const ROLES = [['admin', 'Admin'], ['plan', 'Planning'], ['site', 'Site user']] 
 
 function Brand() {
   // eslint-disable-next-line @next/next/no-img-element
-  return <div className="flex items-center gap-3 text-white text-[19px]" style={{ fontWeight: 700, fontStretch: '112%' }}><img src="/brand/symbol.svg" width="38" height="38" alt="" />{APP.name}</div>;
+  return <div className="flex items-center gap-3 text-white text-[19px]" style={{ fontWeight: 700, fontStretch: '112%' }}><img src="/brand/symbol.svg?v=3d" width="46" height="46" alt="" />{APP.name}</div>;
 }
 function Input({ label, ...p }: { label: string } & InputHTMLAttributes<HTMLInputElement>) {
   return <label className="block"><span className="block text-[14px] font-medium mb-2">{label}</span><input {...p} className="in !h-12 !text-[16px] !px-4" /></label>;

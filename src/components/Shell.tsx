@@ -34,7 +34,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   }, [me, pid, path]);
   if (err) return <div className="min-h-screen grid place-content-center gap-3 text-center p-6"><b>{err}</b><button className="btn btn-p" onClick={load}>Try again</button></div>;
   // eslint-disable-next-line @next/next/no-img-element
-  if (!me?.user) return <div className="min-h-screen grid place-items-center"><img src="/brand/symbol.svg" width="72" height="72" alt="Loading" /></div>;
+  if (!me?.user) return <div className="min-h-screen grid place-items-center"><img src="/brand/symbol.svg?v=3d" width="104" height="104" alt="Loading" /></div>;
   const go = (e: React.MouseEvent) => { if (!okToLeave()) e.preventDefault(); }, flip = () => { const t = dark ? 'light' : 'dark'; document.documentElement.dataset.theme = t; try { localStorage.setItem('plt-theme', t); } catch { /* storage can be off */ } setDark(!dark); dispatchEvent(new Event('plt-theme')); };
   const exp = async (k: 'xlsx' | 'pdf' | 'pptx') => { setBusy(k); try { const m = await import('@/lib/export'); await m.exportPage(k, pid, path.split('/').pop()!, me); } catch (e) { toast((e as Error).message, true); } setBusy(''); };
   const can = (i: Item) => me.rights[i[3]] !== 'none' && (!i[4] || !!pid) && !(i[3] === 'notifications' && me.user.role !== 'plan'), hrefOf = (i: Item) => (i[4] ? `/p/${pid}/${i[0]}` : i[0]), link = (i: Item) => { const [h, n, I] = i, href = hrefOf(i); return <Link key={h} href={href} onClick={go} aria-current={path === href ? 'page' : undefined} className="nav-i"><I size={18} className="shrink-0" /><span className="truncate">{n}</span></Link>; };
@@ -42,7 +42,7 @@ export default function Shell({ children }: { children: ReactNode }) {
     {me.user.role === 'plan' && <Link href="/projects/new" onClick={go} className="btn btn-p w-full mt-1 mb-3"><Plus size={16} />Create New Project</Link>}
     {MAIN.filter(can).map(link)}{MORE.map(([g, items]) => { const l = items.filter(can); return l.length ? <div key={g}><div className="h2 px-3 pt-5 pb-1">{g}</div>{l.map(link)}</div> : null; })}</nav>;
   // eslint-disable-next-line @next/next/no-img-element
-  const brand = <Link href="/projects" onClick={go} className="flex items-center gap-2.5 h-[68px] text-[19px] shrink-0" style={{ fontWeight: 740, fontStretch: '114%', letterSpacing: '-.01em' }}><img src="/brand/symbol.svg" width="34" height="34" alt="" />{APP.name}</Link>;
+  const brand = <Link href="/projects" onClick={go} className="flex items-center gap-2.5 h-[68px] text-[19px] shrink-0" style={{ fontWeight: 740, fontStretch: '114%', letterSpacing: '-.01em' }}><img src="/brand/symbol.svg?v=3d" width="42" height="42" alt="" />{APP.name}</Link>;
   const top: Item[] = [MAIN[0], ...MORE[0][1].filter(i => i[0].startsWith('/a/'))], groups = MORE.map(([g, l]) => [g, l.filter(can)] as const).filter(([, l]) => l.length);
   return <MeCtx.Provider value={me}><div className="flex flex-col h-dvh">
     {open && <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={() => setOpen(false)}><aside className="bg-panel w-80 max-w-[88vw] h-full flex flex-col" onClick={e => e.stopPropagation()}><div className="flex justify-between items-center pl-4 pr-2">{brand}<button className="btn-i" aria-label="Close menu" onClick={() => setOpen(false)}><X size={18} /></button></div>{nav}</aside></div>}
