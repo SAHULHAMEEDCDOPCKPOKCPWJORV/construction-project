@@ -6,7 +6,7 @@ From foundation to handover. Plans, tracks and reports construction projects.
 
 1. Install Node.js LTS (version 20.9 or newer) from https://nodejs.org
 2. Windows: double-click `start-windows.bat`. Mac or Linux: run `npm install`, then `npm run demo`.
-3. Open http://localhost:3000 and choose Admin, Planning or Site user.
+3. Open http://localhost:3000 and sign in with `plan@gmail.com` and password `plan`, or choose Admin, Planning or Site user.
 
 The first start takes a few minutes. Demo data is kept in `demo-data.json` on your computer. Delete that file to start again.
 
@@ -14,7 +14,7 @@ The first start takes a few minutes. Demo data is kept in `demo-data.json` on yo
 
 1. **Supabase:** open SQL Editor, paste all of `supabase/schema.sql`, press Run.
 2. **Vercel:** import this repository. In Settings > Environment Variables fill in the names in `.env.example`, then deploy.
-3. **First password:** open the site. It asks once for the setup code (your `CRON_SECRET`, or the `setup_code` row in the `plt_settings` table when that is empty) and a password for Planning. Planning then sets the other two passwords in User Management. (`npm run set-passwords` does the same from a computer.)
+3. **First password:** open the site. It asks once for the setup code (your `CRON_SECRET`, or the `setup_code` row in the `plt_settings` table when that is empty) and a password for Planning. Planning then sets the other two passwords in User Management. To fix the Planning password in the settings instead, fill in `PLAN_EMAIL` and `PLAN_PASSWORD`; the setup screen is then skipped. (`npm run set-passwords` does the same from a computer.)
 
 The daily backup and reminders run at 06:00 IST.
 

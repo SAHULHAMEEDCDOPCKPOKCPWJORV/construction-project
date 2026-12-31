@@ -11,7 +11,7 @@ function Page({ title, tabs, top }: { title: string; tabs: string[]; top?: React
   const [t, setT] = useState(tabs[0]), r = reg(t)!, { rows, data, ctx } = useReg(t), show = useShow(r, data), me = useMe(), cols = r.cols.filter(c => !(me.user.role === 'site' && (c.type === 'money' || c.private)));
   useEffect(() => { const h = location.hash.slice(1); if (tabs.includes(h)) setT(h); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useTools({ title, table: () => [{ name: r.title, head: [...cols.map(c => c.label), ...(r.calc ?? []).map(c => c.label)], rows: (rows ?? []).map(x => [...cols.map(c => (['num', 'money', 'pct'].includes(c.type) ? x[c.k] ?? null : show(c, x[c.k]))), ...(r.calc ?? []).map(c => c.f(x, ctx))]) }] });
-  return <div className="grid gap-3"><h1 className="pg-title">{title}</h1>{top}{tabs.length > 1 && <Tabs v={t} set={setT} list={tabs.map(k => [k, reg(k)!.title] as const)} />}<RegisterTable key={t} k={t} /></div>;
+  return <div className="grid gap-5"><h1 className="pg-title">{title}</h1>{top}{tabs.length > 1 && <Tabs v={t} set={setT} list={tabs.map(k => [k, reg(k)!.title] as const)} />}<RegisterTable key={t} k={t} /></div>;
 }
 export const Machinery = () => <Page title="Plant & Machinery" tabs={['machines', 'machine_days']} />;
 export function Materials() { const { rows, ctx } = useReg('materials'), low = (rows ?? []).filter(r => r.min_stock != null && stockOf(r.id, ctx) < r.min_stock); return <Page title="Materials" tabs={['materials', 'material_plan', 'receipts', 'issues']} top={low.length > 0 && <p className="panel px-3 py-2" style={{ borderLeft: '3px solid var(--bad)' }}><b>Below minimum stock: </b>{low.map(r => `${r.name} (${num(stockOf(r.id, ctx))} ${r.uom})`).join(', ')}</p>} />; }

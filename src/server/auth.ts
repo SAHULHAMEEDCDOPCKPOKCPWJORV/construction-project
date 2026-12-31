@@ -20,20 +20,24 @@ export function verify<T>(tok?: string | null): T | null {
 export const COOKIE = 'plt_session', HOURS = 12;
 export const ACCOUNTS = (): User[] => [
   { id: 'admin', role: 'admin', name: 'Admin', email: (process.env.ADMIN_EMAIL || (store().demo ? 'admin@demo.local' : '')).toLowerCase() },
-  { id: 'plan', role: 'plan', name: 'Planning', email: (process.env.PLAN_EMAIL || (store().demo ? 'planning@demo.local' : '')).toLowerCase() },
+  { id: 'plan', role: 'plan', name: 'Planning', email: (process.env.PLAN_EMAIL || 'plan@gmail.com').toLowerCase() },
   { id: 'site', role: 'site', name: 'Site user', email: (process.env.USER_EMAIL || (store().demo ? 'site@demo.local' : '')).toLowerCase() },
 ];
+/** A fixed Planning password from the settings (PLAN_PASSWORD). When it is set it is the only one that works, and User Management cannot change it. */
+export const fixedPassword = (id: string) => (id === 'plan' ? process.env.PLAN_PASSWORD || (store().demo ? 'plan' : '') : '');
+/** What a session is tied to: changing the password ends every session of that account. */
+const passKey = (id: string, hash?: string | null) => (fixedPassword(id) ? 'fixed:' + fixedPassword(id) : hash);
 export async function currentUser(): Promise<User | null> {
   const s = verify<{ id: string; pv: string }>((await cookies()).get(COOKIE)?.value); if (!s) return null;
   const u = ACCOUNTS().find(a => a.id === s.id && a.email); if (!u) return null;
   const row = await store().one<{ name: string; active: boolean; password_hash: string }>('plt_users', u.id);
-  if (row?.active === false || s.pv !== passVersion(row?.password_hash)) return null;
+  if (row?.active === false || s.pv !== passVersion(passKey(u.id, row?.password_hash))) return null;
   return { ...u, name: row?.name || u.name };
 }
 export const passVersion = (hash?: string | null) => (hash ? mac('pv' + hash).slice(0, 12) : '');
 export async function startSession(u: User) {
   const row = await store().one<{ password_hash: string }>('plt_users', u.id);
-  (await cookies()).set(COOKIE, sign({ id: u.id, pv: passVersion(row?.password_hash) }, HOURS * 3600), { httpOnly: true, sameSite: 'lax', secure: !store().demo, path: '/', maxAge: HOURS * 3600 });
+  (await cookies()).set(COOKIE, sign({ id: u.id, pv: passVersion(passKey(u.id, row?.password_hash)) }, HOURS * 3600), { httpOnly: true, sameSite: 'lax', secure: !store().demo, path: '/', maxAge: HOURS * 3600 });
 }
 /** At most `max` attempts per key in 15 minutes. */
 export async function limit(k: string, max = 8) {
