@@ -20,11 +20,11 @@ export function verify<T>(tok?: string | null): T | null {
 export const COOKIE = 'plt_session', HOURS = 12;
 export const ACCOUNTS = (): User[] => [
   { id: 'admin', role: 'admin', name: 'Admin', email: (process.env.ADMIN_EMAIL || (store().demo ? 'admin@demo.local' : '')).toLowerCase() },
-  { id: 'plan', role: 'plan', name: 'Planning', email: (process.env.PLAN_EMAIL || 'plan@gmail.com').toLowerCase() },
+  { id: 'plan', role: 'plan', name: 'Planning', email: ((process.env.PLAN_EMAIL ?? '').trim() || 'plan@gmail.com').toLowerCase() },
   { id: 'site', role: 'site', name: 'Site user', email: (process.env.USER_EMAIL || (store().demo ? 'site@demo.local' : '')).toLowerCase() },
 ];
 /** A fixed Planning password from the settings (PLAN_PASSWORD). When it is set it is the only one that works, and User Management cannot change it. */
-export const fixedPassword = (id: string) => (id === 'plan' ? process.env.PLAN_PASSWORD || (store().demo ? 'plan' : '') : '');
+export const fixedPassword = (id: string) => (id === 'plan' ? (process.env.PLAN_PASSWORD ?? '').trim() || (store().demo ? 'plan' : '') : '');
 /** What a session is tied to: changing the password ends every session of that account. */
 const passKey = (id: string, hash?: string | null) => (fixedPassword(id) ? 'fixed:' + fixedPassword(id) : hash);
 export async function currentUser(): Promise<User | null> {
