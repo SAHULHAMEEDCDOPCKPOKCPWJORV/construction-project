@@ -16,11 +16,19 @@ export async function loadBundle(u: User, p: Project): Promise<Bundle> {
   const b = { project: p, activities, links, locations, holidays, today: todayIst(), canEdit: u.role === 'plan' } as Bundle;
   b.weights = weightsOf(b, boq); if (u.role !== 'site') b.values = values; return b;
 }
-/** The numbers on a project card; same engine as every page. */
-export async function summary(u: User, p: Project) {
-  const b = await loadBundle(u, p), c = compute(b);
-  return { overall: c.overall, planned: c.planned, spi: c.spi, health: c.health, total: c.total, done: c.done, delayed: c.delayed, onHold: c.onHold, days: c.days, plannedCompletion: c.plannedCompletion, expectedCompletion: c.expectedCompletion, projectDelay: c.projectDelay };
+/** Every save raises a project's rev, so an answer kept under id + rev + day can never be out of date: the rev is read from the database each time. */
+const kept = new Map<string, unknown>(), KEEP = 60;
+async function keep<T>(kind: string, p: Project, make: () => Promise<T>): Promise<T> {
+  const k = [kind, p.id, p.rev, todayIst()].join('|'); if (kept.has(k)) { const v = kept.get(k) as T; kept.delete(k); kept.set(k, v); return v; }
+  const v = await make(); for (const x of kept.keys()) if (x.startsWith(`${kind}|${p.id}|`)) kept.delete(x); kept.set(k, v); if (kept.size > KEEP) kept.delete(kept.keys().next().value!); return v;
 }
+/** loadBundle, kept until the project changes. */
+export async function savedBundle(u: User, p: Project): Promise<Bundle> { const b = await keep('bundle', p, () => loadBundle({ ...u, role: 'plan' }, p)), o = { ...b, project: p, canEdit: u.role === 'plan' }; if (u.role === 'site') delete o.values; return o; }
+/** The numbers on a project card; same engine as every page. */
+export const summary = (u: User, p: Project) => keep('summary', p, async () => {
+  const c = compute(await savedBundle(u, p));
+  return { overall: c.overall, planned: c.planned, spi: c.spi, health: c.health, total: c.total, done: c.done, delayed: c.delayed, onHold: c.onHold, days: c.days, plannedCompletion: c.plannedCompletion, expectedCompletion: c.expectedCompletion, projectDelay: c.projectDelay };
+});
 export const SITE_FIELDS = ['actual_start', 'actual_end', 'progress_percent', 'on_hold', 'incharge', 'delay_reason', 'completed_qty', 'approved_on', 'qty_na'];
 const TEXT = ['activity_name', 'section', 'trade', 'remarks', 'incharge', 'delay_reason', 'uom', 'duration_type'], DATE = ['planned_start', 'planned_end', 'actual_start', 'actual_end', 'expected_end', 'approved_on'],
   NUM = ['planned_duration', 'progress_percent', 'weightage', 'quantity', 'completed_qty'], BOOL = ['is_milestone', 'is_approval', 'is_main', 'hold_point', 'on_hold', 'not_applicable', 'qty_na'];

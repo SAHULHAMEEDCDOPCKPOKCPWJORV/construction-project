@@ -26,8 +26,8 @@ export async function makeBackup(by: string, label: string, kind = 'complete') {
   const back = await readParts(id), ok = sha(back) === row.checksum && Object.entries(decrypt(back).tables).every(([t, r]) => r.length === counts[t]); await store().apply([{ t: 'plt_backups', put: [{ ...row, verified: ok }] }]); return { ...row, verified: ok };
 }
 export async function prune(kind: string, keep: number) { for (const b of (await store().all<any>('plt_backups', { kind }, { order: '-at' })).slice(keep)) await store().apply([{ t: 'plt_backup_parts', del: Array.from({ length: b.parts }, (_, n) => `${b.id}:${n}`) }, { t: 'plt_backups', del: [b.id] }]); }
-/** Applies everything in one transaction. Current passwords stay as they are. */
+/** Applies everything in one transaction. Current passwords stay as they are. Each project gets a new, higher rev, so no saved answer or open page keeps the old data. */
 export async function restore(d: Dump) {
-  const users = new Map((await store().all<any>('plt_users')).map(u => [u.id, u.password_hash])), secrets = (await store().all<any>('plt_settings')).filter(x => x.id.startsWith('pw:')), ops: Op[] = [];
-  for (const [t, r] of Object.entries(d.tables)) { if (!TABLES[t] || NO_BACKUP.includes(t)) continue; ops.push({ t, clear: true, put: t === 'plt_users' ? r.map(u => ({ ...u, password_hash: users.get(u.id) ?? null })) : t === 'plt_settings' ? [...r, ...secrets] : r }); } await store().apply(ops);
+  const users = new Map((await store().all<any>('plt_users')).map(u => [u.id, u.password_hash])), rev = Math.floor(Date.now() / 1000), secrets = (await store().all<any>('plt_settings')).filter(x => x.id.startsWith('pw:')), ops: Op[] = [];
+  for (const [t, r] of Object.entries(d.tables)) { if (!TABLES[t] || NO_BACKUP.includes(t)) continue; ops.push({ t, clear: true, put: t === 'plt_users' ? r.map(u => ({ ...u, password_hash: users.get(u.id) ?? null })) : t === 'plt_settings' ? [...r, ...secrets] : t === 'plt_projects' ? r.map(p => ({ ...p, rev: Math.max(+p.rev || 0, rev) })) : r }); } await store().apply(ops);
 }

@@ -1,14 +1,14 @@
 import bcrypt from 'bcryptjs';
 import { api, body, logOps, save, signal, type Change } from '@/server/api';
 import { HttpError, limit, need, openProject, projectPw } from '@/server/auth';
-import { loadBundle } from '@/server/projects';
+import { loadBundle, savedBundle } from '@/server/projects';
 import { cleanProject } from '@/server/project-input';
 import { PROJECT_TABLES } from '@/server/schema';
 import { store } from '@/server/store';
 import { weightsOf, carriesWeight } from '@/lib/engine';
 import type { Project } from '@/lib/types';
 type P = { id: string };
-export const GET = api<P>(async (_r, { id }) => { const u = await need('projects'); return loadBundle(u, await openProject(u, id)); });
+export const GET = api<P>(async (_r, { id }) => { const u = await need('projects'); return savedBundle(u, await openProject(u, id)); });
 export const PATCH = api<P>(async (req, { id }) => {
   const u = await need('projects', 'edit'), p = await openProject(u, id), b = await body(req); if (u.role !== 'plan') throw new HttpError(403, 'Only Planning can change project details.');
   const f = cleanProject(b.project ?? {}, true), n = { ...p, ...f } as Project, ch: Change[] = Object.keys(f).filter(k => JSON.stringify((p as any)[k] ?? null) !== JSON.stringify(f[k] ?? null)).map(k => ({ action: 'Project details changed', field: k, old: (p as any)[k], new: f[k] }));

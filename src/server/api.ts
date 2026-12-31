@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { HttpError, setting, type User } from './auth';
+import { PER_MINUTE, throttle } from './limits';
 import { store, StoreError, supaKey, supaUrl, type Op } from './store';
 import { uid } from '@/lib/format';
 import type { Project } from '@/lib/types';
@@ -7,6 +8,7 @@ export type Ctx<P = Record<string, string>> = { params: Promise<P> };
 export function api<P = Record<string, string>>(f: (req: Request, p: P) => Promise<unknown>) {
   return async (req: Request, c: Ctx<P>) => {
     try {
+      if (!store().demo) { const from = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'local', write = req.method !== 'GET' && !new URL(req.url).pathname.endsWith('/signals'), wait = throttle('all:' + from, PER_MINUTE.all) || (write ? throttle('write:' + from, PER_MINUTE.writes) : 0); if (wait) return NextResponse.json({ error: `Too many requests. Please wait ${wait} seconds and try again.` }, { status: 429, headers: { 'Retry-After': String(wait) } }); }
       if (req.method !== 'GET') { const o = req.headers.get('origin'); if (o && new URL(o).host !== req.headers.get('host')) throw new HttpError(403, 'This request came from another site.'); }
       const r = await f(req, await c.params); return r instanceof Response ? r : NextResponse.json(r ?? { ok: true });
     } catch (e) {

@@ -5,6 +5,6 @@ import { store } from '@/server/store';
 export const POST = api(async req => {
   const u = await currentUser(); if (!u) throw new HttpError(401, 'Your session has ended. Please sign in again.'); const b = await body(req); let rev: number | null = null;
   if (b.project) rev = (await openProject(u, String(b.project))).rev;
-  await store().apply([{ t: 'plt_presence', put: [{ id: u.id, who: u.name, role: u.role, project_id: b.project ?? null, page: String(b.page ?? '').slice(0, 100), at: new Date().toISOString() }] }]);
-  return { rev, unread: u.role === 'plan' ? (await store().all('plt_notifications', { read: false }, { limit: 100 })).length : 0 };
+  const [unread] = await Promise.all([u.role === 'plan' ? store().all('plt_notifications', { read: false }, { limit: 100 }).then(n => n.length) : 0, store().apply([{ t: 'plt_presence', put: [{ id: u.id, who: u.name, role: u.role, project_id: b.project ?? null, page: String(b.page ?? '').slice(0, 100), at: new Date().toISOString() }] }])]);
+  return { rev, unread };
 });

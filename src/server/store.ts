@@ -56,13 +56,13 @@ class SupabaseStore implements Store {
   constructor() {
     this.c = createClient(url!, key!, { auth: { persistSession: false }, global: { fetch: (u, o) => fetch(u, { ...o, signal: AbortSignal.timeout(15000), cache: 'no-store' }) } });
   }
-  /** Reads are tried once more. Saves are never sent twice. After repeated failures requests stop for 20 seconds. */
+  /** Reads are tried once more, here and not also inside the database library, which would keep a visitor waiting 14 seconds. Saves are never sent twice. After repeated failures requests stop for 20 seconds. */
   private async run<T>(f: () => PromiseLike<{ data: T; error: { message: string } | null }>, retry: boolean): Promise<T> {
     if (Date.now() < this.downUntil) throw new StoreError('The database is not answering. Trying again shortly.');
     for (let i = 0; ; i++) {
       const r = await Promise.resolve(f()).catch((e: Error) => ({ data: null as T, error: { message: e.message } }));
       if (!r.error) { this.fails = 0; return r.data; }
-      if (retry && i === 0) continue;
+      if (retry && i === 0) { await new Promise(w => setTimeout(w, 250)); continue; }
       if (/fetch|timeout|abort|network/i.test(r.error.message) && ++this.fails >= 3) { this.downUntil = Date.now() + 20000; this.fails = 0; }
       console.error('store', r.error.message); throw new StoreError('The database could not complete this request.');
     }
@@ -72,7 +72,7 @@ class SupabaseStore implements Store {
     for (let from = 0; ; from += size) {
       const n = opt.limit ? Math.min(size, opt.limit - from) : size; if (n <= 0) break;
       const rows = await this.run(() => {
-        let q = this.c.from(t).select('*');
+        let q = this.c.from(t).select('*').retry(false);
         for (const [k, v] of Object.entries(where)) q = v === null ? q.is(k, null) : q.eq(k, v as string);
         if (opt.order) q = q.order(opt.order.replace('-', ''), { ascending: opt.order[0] !== '-' });
         return q.order('id').range(from, from + n - 1) as unknown as PromiseLike<{ data: T[]; error: { message: string } | null }>;
@@ -81,7 +81,7 @@ class SupabaseStore implements Store {
     }
     return out;
   }
-  async one<T>(t: string, id: string) { return this.run(() => this.c.from(t).select('*').eq('id', id).maybeSingle() as unknown as PromiseLike<{ data: T | null; error: { message: string } | null }>, true); }
+  async one<T>(t: string, id: string) { return this.run(() => this.c.from(t).select('*').eq('id', id).maybeSingle().retry(false) as unknown as PromiseLike<{ data: T | null; error: { message: string } | null }>, true); }
   async apply(ops: Op[]) {
     await this.run(() => this.c.rpc('plt_apply', { ops }) as unknown as PromiseLike<{ data: null; error: { message: string } | null }>, false);
   }
