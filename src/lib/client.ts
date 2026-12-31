@@ -20,7 +20,7 @@ export async function call<T = any>(url: string, method = 'GET', data?: unknown)
     } catch (e) { if (e instanceof ApiError) throw e; if (method === 'GET' && i === 0) continue; throw new ApiError(0, method === 'GET' ? 'No answer from the server. Check your connection.' : 'No answer from the server. Check whether your change was saved before trying again.'); }
   }
 }
-export interface Me { user: { id: string; name: string; email: string; role: Role }; rights: Record<Module, 'none' | 'view' | 'edit'>; demo: boolean; company: string; version: string; mapStyle: string | null }
+export interface Me { user: { id: string; name: string; email: string; role: Role }; rights: Record<Module, 'none' | 'view' | 'edit'>; demo: boolean; open?: boolean; company: string; version: string; mapStyle: string | null }
 export const MeCtx = createContext<Me>(null as unknown as Me); export const useMe = () => useContext(MeCtx);
 export interface ProjectCtx { b: Bundle; c: Calc; id: string; reload: () => Promise<void> }
 export const PCtx = createContext<ProjectCtx>(null as unknown as ProjectCtx); export const useProject = () => useContext(PCtx);

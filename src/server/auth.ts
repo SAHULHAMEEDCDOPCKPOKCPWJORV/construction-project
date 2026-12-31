@@ -23,11 +23,14 @@ export const ACCOUNTS = (): User[] => [
   { id: 'plan', role: 'plan', name: 'Planning', email: ((process.env.PLAN_EMAIL ?? '').trim() || 'plan@gmail.com').toLowerCase() },
   { id: 'site', role: 'site', name: 'Site user', email: (process.env.USER_EMAIL || (store().demo ? 'site@demo.local' : '')).toLowerCase() },
 ];
+/** OPEN_ACCESS=1 removes the sign-in: everyone who opens the site works as Planning, with full rights. Remove the setting to bring the sign-in back. */
+export const openAccess = () => process.env.OPEN_ACCESS === '1';
 /** A fixed Planning password from the settings (PLAN_PASSWORD). When it is set it is the only one that works, and User Management cannot change it. */
 export const fixedPassword = (id: string) => (id === 'plan' ? (process.env.PLAN_PASSWORD ?? '').trim() || (store().demo ? 'plan' : '') : '');
 /** What a session is tied to: changing the password ends every session of that account. */
 const passKey = (id: string, hash?: string | null) => (fixedPassword(id) ? 'fixed:' + fixedPassword(id) : hash);
 export async function currentUser(): Promise<User | null> {
+  if (openAccess()) return ACCOUNTS().find(a => a.id === 'plan')!;
   const s = verify<{ id: string; pv: string }>((await cookies()).get(COOKIE)?.value); if (!s) return null;
   const u = ACCOUNTS().find(a => a.id === s.id && a.email); if (!u) return null;
   const row = await store().one<{ name: string; active: boolean; password_hash: string }>('plt_users', u.id);
