@@ -1,11 +1,10 @@
 'use client';
-import { useEffect, useState, type CSSProperties, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useState, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 import { CircleAlert, Eye, EyeOff, LoaderCircle } from 'lucide-react';
 import { APP } from '@/lib/config';
 import { call } from '@/lib/client';
 import AuthScene from '@/components/AuthScene';
 
-const SITE = { background: '#14213d', '--ground': '#1f3157', '--line': '#3a5386' } as CSSProperties;
 const ROLES = [['admin', 'Admin'], ['plan', 'Planning'], ['site', 'Site user']] as const;
 
 function Brand() {
@@ -35,8 +34,8 @@ export default function SignIn() {
   // Each finished field adds floors to the picture; signing in tops the towers out.
   const steps = setup ? [n.code, n.password.length >= 10, n.again && n.again === n.password] : [/^\S+@\S+\.\S+$/.test(f.email), f.password], level = busy ? 1 : 0.3 + (0.5 * steps.filter(Boolean).length) / steps.length;
   return <main className="min-h-dvh grid grid-rows-[auto_1fr] lg:grid-rows-1 lg:grid-cols-[minmax(0,1fr)_minmax(460px,38%)]">
-    <section className="relative overflow-hidden text-white h-[212px] lg:h-dvh lg:sticky lg:top-0 lg:flex lg:flex-col" style={SITE}>
-      <svg className="absolute inset-0 w-full h-full" aria-hidden style={{ maskImage: 'linear-gradient(to top,#000 10%,transparent 78%)' }}><defs><pattern id="site-grid" width="69.28" height="40" patternUnits="userSpaceOnUse"><path d="M0 0 69.28 40M0 40 69.28 0" stroke="#4a68a3" strokeOpacity=".32" fill="none" /></pattern></defs><rect width="100%" height="100%" fill="url(#site-grid)" /></svg>
+    <section className="relative overflow-hidden text-white h-[212px] lg:h-dvh lg:sticky lg:top-0 lg:flex lg:flex-col sky">
+      <svg className="absolute inset-0 w-full h-full" aria-hidden style={{ maskImage: 'linear-gradient(to top,#000 10%,transparent 78%)' }}><defs><pattern id="site-grid" width="69.28" height="40" patternUnits="userSpaceOnUse"><path d="M0 0 69.28 40M0 40 69.28 0" stroke="#fff" strokeOpacity=".16" fill="none" /></pattern></defs><rect width="100%" height="100%" fill="url(#site-grid)" /></svg>
       <div className="relative p-5 pb-0 lg:p-12 lg:pb-0 xl:p-14 xl:pb-0"><Brand /><p className="mt-5 lg:mt-12 max-w-[9.6em] text-[21px] leading-[1.1] lg:text-[clamp(38px,3.9vw,68px)] lg:leading-[1.05]" style={{ fontWeight: 680, fontStretch: '116%', letterSpacing: '-.028em' }}>{APP.tagline}</p></div>
       <AuthScene level={level} className="absolute right-1 top-3 h-[196px] w-[45%] lg:static lg:flex-1 lg:min-h-0 lg:h-auto lg:w-full lg:px-10 lg:pt-3 lg:pb-8" />
     </section>

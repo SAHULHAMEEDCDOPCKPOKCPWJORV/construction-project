@@ -14,5 +14,5 @@ export default function AuthScene({ level, className = '' }: { level: number; cl
   }, [level]);
   // Quarter floors are fine enough for the eye and spare most of the redraws. The last floor stays open, so the cranes stay up.
   const key = TOWERS.map(n => Math.round(now * n * 4) / 4).join(), data = useMemo<SceneData>(() => ({ kind: 'building', groups: key.split(',').map((v, t) => ({ units: Array.from({ length: TOWERS[t] }, (_, i) => ({ p: Math.max(0, Math.min(i === TOWERS[t] - 1 ? 99 : 100, (+v - i) * 100)) })) })) }), [key]);
-  return <IsoScene data={data} className={className} ghost="#5f7fb8" label="Three towers under construction" />;
+  return <IsoScene data={data} className={className} label="Three towers under construction" />;
 }
